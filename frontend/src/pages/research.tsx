@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, query, type Row } from "../api/client";
 import { country, date, dateTime, list, num, words } from "../api/format";
@@ -66,6 +66,9 @@ function Plan({ p }: { p: Row }) {
 function Run({ id }: { id: string }) {
   const { can } = useSession(), q = useApi(`/runs/${id}`, { refetchInterval: (x) => (RUNNING.includes((x.state.data as Row)?.state) ? 1500 : false) }), items = useApi(`/runs/${id}/items?size=100`, { refetchInterval: RUNNING.includes(q.data?.state) ? 3000 : false });
   const act = useAction((a: string) => api("POST", `/runs/${id}/${a}`), "Run updated"), r = q.data;
+  // Polling stops as soon as the run ends, so the pages finished since the last poll are read once more.
+  const state = q.data?.state, reload = items.refetch;
+  useEffect(() => { if (state && !RUNNING.includes(state)) void reload(); }, [state, reload]);
   return <State q={q}>{r && <div className="stack"><div className="row" aria-live="polite"><Badge value={r.state} /><span>{r.counts.companies ?? 0} companies examined, {r.counts.qualified ?? 0} kept, {r.counts.excluded ?? 0} excluded, {r.counts.failed ?? 0} pages failed</span><span style={{ flex: 1 }} />
     {can("research") && <>{RUNNING.includes(r.state) && <><Button onClick={() => act.mutate("pause")}>Pause</Button><Button kind="danger" onClick={() => act.mutate("cancel")}>Cancel run</Button></>}{r.state === "paused" && <><Button kind="go" onClick={() => act.mutate("resume")}>Resume</Button><Button kind="danger" onClick={() => act.mutate("cancel")}>Cancel run</Button></>}{["failed", "partial", "cancelled"].includes(r.state) && <Button onClick={() => act.mutate("retry")}>Try the rest again</Button>}</>}</div>
     {r.error && <Note tone="warn">{r.error}</Note>}

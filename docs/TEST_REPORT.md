@@ -22,7 +22,6 @@ Version 1.0.0. Final runs on 21 December 2026, 12:22 to 12:34 UTC. No independen
 | Brave, Anthropic, OpenAI, Gmail, Microsoft 365 or any other real service | No credentials were available or allowed. **Passing stub tests do not prove that the live integrations work** |
 | Official Docker base images | The registry was blocked in the test environment (HTTP 403) |
 | Windows 11, Docker Desktop, PowerShell scripts | Not available |
-| The GitHub workflow | Never run |
 | Real image size, build and download time | Follows from the above |
 | Remote access through a reverse proxy, screen readers, browsers other than Chromium | Not done |
 | Penetration test, legal review | Not done |
