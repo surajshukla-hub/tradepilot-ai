@@ -1,0 +1,7 @@
+Company,Website,Country,Type,Products,Email,Notes
+Bright Loom Trading Kft,https://brightloom.example.invalid,Hungary,Buyer,Home textiles,,Met at a fictional fair
+Tisza Casa Kft,https://tiszacasa.example.invalid,Hungary,Buyer,Bed linen,beszerzes@tiszacasa.example.invalid,Fictional existing contact
+,https://noname.example.invalid,Hungary,Buyer,,,Row without a name
+=2+5+cmd|' /C calc'!A0,,Austria,Buyer,Jute bags,not-an-email,"Hostile cell, stored as text"
+Tisza Casa Kft,https://tiszacasa.example.invalid,HU,Buyer,Bed linen,,Repeated row
+Ocean Example Ltd,,Atlantis,Supplier,Leather,,Unknown country

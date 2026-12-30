@@ -1,0 +1,39 @@
+[project]
+name = "tradepilot-backend"
+version = "1.0.0"
+description = "TradePilot AI: evidence-first B2B trade research, sourcing and reviewed outreach"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "pydantic", "pydantic-settings", "sqlalchemy>=2.0", "alembic", "psycopg[binary]", "argon2-cffi",
+  "python-multipart", "httpx", "httpcore", "certifi", "beautifulsoup4", "pdfplumber", "openpyxl", "anthropic", "openai", "tzdata",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy", "pip-audit", "aiosmtpd", "cryptography", "reportlab", "pillow", "httpx2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 400
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "C4", "RUF"]
+ignore = ["B008", "S101", "RUF001", "RUF002", "RUF003", "RUF012", "S311", "S112", "C408", "UP046", "UP047", "S608"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B", "RUF", "C4"]
+"app/services/documents.py" = ["S603"]
+"app/services/docparse.py" = ["S603"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+allow_redefinition = true
+strict_optional = false  # database lookups inside a transaction are narrowed by foreign keys, which mypy cannot see
+exclude = ["alembic/", "tests/"]

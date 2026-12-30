@@ -1,0 +1,39 @@
+name: ci
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: tradepilot, POSTGRES_PASSWORD: tradepilot }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tradepilot" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install --require-hashes -r backend/requirements-dev.lock
+      - run: python scripts/check_package.py
+      - run: ruff check . && mypy app && python -m pytest -q
+        working-directory: backend
+  browser:
+    runs-on: ubuntu-24.04
+    needs: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: tradepilot, POSTGRES_PASSWORD: tradepilot }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tradepilot" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install --require-hashes -r backend/requirements-dev.lock
+      - run: npm ci && npm run build && npm test && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: scripts/e2e.sh

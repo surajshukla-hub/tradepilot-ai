@@ -1,0 +1,54 @@
+# Demo and real data must never share a database. Each .env sets its own COMPOSE_PROJECT_NAME, which gives it its own volumes.
+x-app: &app
+  image: tradepilot-ai:1.0.0
+  build:
+    context: .
+    args:
+      NODE_IMAGE: ${NODE_IMAGE:-node:22-bookworm-slim}
+      PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim-bookworm}
+  env_file: .env
+  environment:
+    TP_DATABASE_URL: postgresql+psycopg://tradepilot:${POSTGRES_PASSWORD:?Run the setup script first}@db:5432/tradepilot
+  volumes: ["files:/data"]
+  read_only: true
+  tmpfs: ["/tmp:size=64m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: &logs { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    environment: { POSTGRES_USER: tradepilot, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Run the setup script first}", POSTGRES_DB: tradepilot }
+    command: ["postgres", "-c", "shared_buffers=96MB", "-c", "max_connections=40", "-c", "work_mem=8MB"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U tradepilot -d tradepilot"], interval: 5s, timeout: 3s, retries: 20 }
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: *logs
+
+  init:  # applies migrations and, on first use, creates the owner; then exits
+    <<: *app
+    command: ["python", "-m", "app.cli", "init"]
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: 384m
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:${TP_PORT:-8080}:8080"]  # this computer only
+    depends_on: { init: { condition: service_completed_successfully } }
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8080/health/ready', headers={'Host': 'localhost'}), timeout=4)"], interval: 10s, timeout: 5s, retries: 12, start_period: 20s }
+    mem_limit: 512m
+    restart: unless-stopped
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.main"]
+    depends_on: { init: { condition: service_completed_successfully } }
+    stop_grace_period: 45s
+    mem_limit: 768m
+    restart: unless-stopped
+
+volumes:
+  db:
+  files:
